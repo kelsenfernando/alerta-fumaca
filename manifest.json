@@ -1,0 +1,13 @@
+{
+  "name": "Alerta Fumaça Oeste do Pará",
+  "short_name": "Alerta Fumaça",
+  "description": "Qualidade do ar, focos de queimada e risco de fogo no Oeste do Pará.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2a1d17",
+  "theme_color": "#2a1d17",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

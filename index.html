@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerta Fumaça Oeste do Pará</title>
+<meta name="description" content="Qualidade do ar, focos de queimada e risco de fogo para cidades do Oeste do Pará, com dados do INPE, Copernicus e NASA.">
+<meta name="theme-color" content="#2a1d17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6efe9,#1b1411);--card:light-dark(#fff,#261c18);--ink:light-dark(#21170f,#f3e9e1);--mute:light-dark(#6d5a4e,#b9a597);
+ --line:light-dark(#e6d8cc,#3a2c25);--ember:#e2531d;--smoke:#5b4c45;
+ --l1:#2f9e44;--l2:#e0b100;--l3:#ef7d00;--l4:#d6336c;--l5:#7b2d8e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:#2a1d17;color:#fbeee4;padding:14px 16px}
+header .in,main{max-width:1100px;margin:0 auto}
+header .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:20px;margin:0;font-weight:800;display:flex;gap:8px;align-items:center}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+select,button,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:var(--card);color:var(--ink)}
+header select,header button{border-color:#5a443a;background:#3a2a22;color:#fbeee4}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.hero{color:#fff;padding:22px 16px 26px;transition:background .4s}
+.hero .in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:center}
+.hero h2{font-size:clamp(30px,6vw,50px);line-height:1.05;margin:6px 0 10px}
+.hero p{margin:0 0 6px;max-width:60ch;font-size:17px}
+.place{font-size:15px;opacity:.9}
+.gauge{background:rgba(0,0,0,.22);border-radius:16px;padding:16px}
+.big{font-size:clamp(44px,9vw,72px);font-weight:800;line-height:1}
+.big small{font-size:18px;font-weight:600}
+.scale{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 4px;position:relative}
+.scale span{flex:1}
+.marker{position:absolute;top:-5px;width:4px;height:20px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #0006}
+main{padding:18px 16px 40px;display:grid;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h3{margin:0 0 10px;font-size:19px;line-height:1.2}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:16px;border-radius:4px}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+#map{height:380px;border-radius:12px;z-index:0}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+ul.tips{margin:0;padding-left:20px}ul.tips li{margin:4px 0}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.phones a{display:block;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px}
+.phones b{font-size:21px;display:block;color:var(--ember)}
+.src a{display:inline-block;margin:2px 10px 2px 0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--line)}
+.warn{border-left:5px solid var(--ember)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 220px}
+#status{font-size:14px;opacity:.85}
+@media(max-width:720px){.hero .in{grid-template-columns:minmax(0,1fr)}#map{height:300px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <h1><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c4 10 14 16 14 30a14 14 0 0 1-28 0c0-8 4-12 6-18 2 6 4 8 6 8 0-8 0-14 2-20z" fill="#e2531d"/><path d="M32 30c3 5 7 8 7 14a7 7 0 0 1-14 0c0-5 4-8 7-14z" fill="#ffc46b"/></svg>Alerta Fumaça</h1>
+ <div class="ctl">
+  <label class="sr" for="city" hidden>Cidade</label>
+  <select id="city" aria-label="Escolha a cidade"></select>
+  <button id="gps" type="button">Minha localização</button>
+  <button id="refresh" type="button">Atualizar</button>
+ </div>
+</div></header>
+
+<div class="hero" id="hero" style="background:#5b4c45">
+ <div class="in">
+  <div>
+   <div class="place" id="place">Carregando…</div>
+   <h2 id="headline">Buscando dados da qualidade do ar…</h2>
+   <p id="advice"></p>
+   <p class="place" id="status"></p>
+  </div>
+  <div class="gauge" aria-live="polite">
+   <div>Fumaça (partículas finas PM2.5)</div>
+   <div class="big" id="pm">–<small> µg/m³</small></div>
+   <div class="scale" id="scale"><span style="background:var(--l1)"></span><span style="background:var(--l2)"></span><span style="background:var(--l3)"></span><span style="background:var(--l4)"></span><span style="background:var(--l5)"></span><div class="marker" id="mk" style="left:0"></div></div>
+   <div style="display:flex;justify-content:space-between;font-size:13px"><span>Boa</span><span>Moderada</span><span>Ruim</span><span>Muito ruim</span><span>Péssima</span></div>
+  </div>
+ </div>
+</div>
+
+<main>
+ <section class="warn" id="alertbox" hidden></section>
+
+ <div class="grid">
+  <section>
+   <h3>Tempo agora e risco de fogo</h3>
+   <div class="stats" id="wx"></div>
+   <p class="note" id="riskNote"></p>
+  </section>
+  <section>
+   <h3>Previsão de fumaça (próximos dias)</h3>
+   <div class="bars" id="fc"></div>
+   <p class="note">Máxima da média de PM2.5 em cada período. Fonte: modelo Copernicus CAMS via Open-Meteo.</p>
+  </section>
+ </div>
+
+ <section>
+  <h3>Focos de queimada perto de você <span class="pill" id="firecount">…</span></h3>
+  <div id="map" role="img" aria-label="Mapa com focos de queimada"></div>
+  <p class="note" id="fireNote"></p>
+  <details>
+   <summary>Não aparecem focos? Configure a chave gratuita da NASA FIRMS</summary>
+   <p class="note">O app tenta primeiro os dados do INPE. Se o navegador não conseguir acessá-los, use a NASA FIRMS (mesmos satélites). Peça uma chave grátis em <a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/" target="_blank" rel="noopener">firms.modaps.eosdis.nasa.gov/api/map_key</a> e cole aqui. Ela fica salva só neste aparelho.</p>
+   <form class="row" id="keyform"><input id="key" placeholder="Chave MAP_KEY da FIRMS" autocomplete="off"><button>Salvar</button></form>
+  </details>
+ </section>
+
+ <div class="grid">
+  <section>
+   <h3>Como se proteger da fumaça</h3>
+   <ul class="tips" id="tips"></ul>
+  </section>
+  <section>
+   <h3>Telefones de emergência</h3>
+   <div class="phones">
+    <a href="tel:193"><b>193</b>Corpo de Bombeiros</a>
+    <a href="tel:199"><b>199</b>Defesa Civil</a>
+    <a href="tel:192"><b>192</b>SAMU</a>
+    <a href="tel:08000618080"><b>0800 061 8080</b>Linha Verde Ibama (denunciar queimada)</a>
+   </div>
+   <p class="note">Viu fogo perto de casa, mata ou pasto? Ligue 193. Para receber alertas oficiais por SMS da Defesa Civil, envie seu CEP para <b>40199</b>.</p>
+  </section>
+ </div>
+
+ <section>
+  <h3>Avisos no celular</h3>
+  <p>Receba uma notificação quando a fumaça na cidade escolhida passar do nível <b>Ruim</b>. Funciona enquanto o app estiver aberto ou instalado na tela inicial.</p>
+  <div class="row"><button id="notify" type="button">Ativar avisos</button><span id="notifyState" class="note"></span></div>
+ </section>
+
+ <section class="src">
+  <h3>De onde vêm os dados</h3>
+  <p class="note" style="margin-top:0">Qualidade do ar e previsão: Copernicus CAMS (União Europeia) via Open-Meteo. Tempo: Open-Meteo. Focos de queimada: INPE – Programa Queimadas (ou NASA FIRMS). Faixas de qualidade do ar: IQAR, Resolução CONAMA 491/2018. O risco de fogo exibido é uma estimativa do app; confira sempre os órgãos oficiais:</p>
+  <a href="https://terrabrasilis.dpi.inpe.br/queimadas/bdqueimadas/" target="_blank" rel="noopener">INPE BDQueimadas</a>
+  <a href="https://terrabrasilis.dpi.inpe.br/queimadas/situacao-atual/" target="_blank" rel="noopener">INPE Situação atual</a>
+  <a href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener">NASA FIRMS</a>
+  <a href="https://www.google.com/maps/@-2.44,-54.71,8z/data=!5m1!1e5" target="_blank" rel="noopener">Google Maps (qualidade do ar)</a>
+  <a href="https://www.semas.pa.gov.br/" target="_blank" rel="noopener">Semas Pará</a>
+  <a href="https://www.cbm.pa.gov.br/" target="_blank" rel="noopener">Bombeiros do Pará</a>
+  <a href="https://idap.mdr.gov.br/" target="_blank" rel="noopener">Defesa Civil – alertas</a>
+ </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const CITIES=[
+ ['Santarém',-2.4430,-54.7083],['Itaituba',-4.2761,-55.9836],['Altamira',-3.2033,-52.2064],
+ ['Óbidos',-1.9019,-55.5181],['Oriximiná',-1.7656,-55.8661],['Alenquer',-1.9417,-54.7383],
+ ['Monte Alegre',-2.0078,-54.0692],['Juruti',-2.1522,-56.0922],['Belterra',-2.6361,-54.9372],
+ ['Mojuí dos Campos',-2.6844,-54.6425],['Novo Progresso',-7.1478,-55.3811],['Rurópolis',-4.0944,-54.9097],
+ ['Trairão',-4.5733,-55.9428],['Jacareacanga',-6.2222,-57.7528],['Aveiro',-3.6083,-55.3311],
+ ['Prainha',-1.7997,-53.4797],['Uruará',-3.7150,-53.7397],['Placas',-3.8678,-54.2122],
+ ['Medicilândia',-3.4464,-52.8875],['Curuá',-1.8878,-55.1169],['Faro',-2.1686,-56.7414],
+ ['Terra Santa',-2.1042,-56.4869]];
+// IQAR CONAMA 491/2018 — PM2.5 média 24h (µg/m³)
+const LV=[
+ {max:25,n:'Boa',c:'#2f9e44',h:'O ar está bom',a:'Pode fazer atividades ao ar livre normalmente. Fique de olho: na estação seca a situação muda rápido.'},
+ {max:50,n:'Moderada',c:'#b38f00',h:'Fumaça moderada no ar',a:'Pessoas com asma, doenças do coração, idosos, crianças e gestantes podem sentir tosse e cansaço. Reduza esforço físico pesado na rua.'},
+ {max:75,n:'Ruim',c:'#d96c00',h:'Fumaça ruim: proteja-se',a:'Toda a população pode sentir irritação nos olhos e garganta. Evite exercícios ao ar livre. Grupos sensíveis devem ficar em casa com portas e janelas fechadas.'},
+ {max:125,n:'Muito ruim',c:'#c2255c',h:'Fumaça muito ruim: fique em casa',a:'Evite sair. Feche portas e janelas, use pano úmido nas frestas e máscara N95/PFF2 se precisar sair. Procure atendimento se tiver falta de ar.'},
+ {max:1e9,n:'Péssima',c:'#6c2481',h:'Fumaça perigosa: emergência de saúde',a:'Não saia de casa sem necessidade. Use máscara PFF2. Crianças, idosos e doentes devem ir para um local de ar mais limpo se possível. Falta de ar ou dor no peito: ligue 192.'}];
+const lvl=v=>LV.findIndex(l=>v<=l.max);
+const TIPS=['Feche portas e janelas nos horários de mais fumaça (fim da tarde e noite).','Use máscara PFF2/N95 bem ajustada. Máscara de pano não filtra fumaça.','Beba bastante água e use soro fisiológico no nariz e nos olhos.','Molhe o quintal e pendure panos úmidos nas janelas para umidificar o ar.','Evite exercícios e trabalho pesado ao ar livre quando o ar estiver ruim.','Tenha remédios de asma e de pressão em dia; procure a UBS se piorar.','Nunca queime lixo ou folhas: além de proibido no período seco, pode virar incêndio.','Tenha uma mochila pronta com documentos, água e remédios se mora perto de mata.'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+$('tips').innerHTML=TIPS.map(t=>`<li>${t}</li>`).join('');
+$('city').innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')+'<option value="gps" hidden>Minha localização</option>';
+let cur={name:'Santarém',lat:CITIES[0][1],lon:CITIES[0][2]};
+const saved=store.get('city','0');if(saved!=='gps'&&CITIES[+saved]){const c=CITIES[+saved];cur={name:c[0],lat:c[1],lon:c[2]};$('city').value=saved}
+$('key').value=store.get('firmsKey','');
+
+let map,layer;
+function initMap(){if(map||!window.L)return;map=L.map('map',{scrollWheelZoom:false});
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map)}
+
+const toRad=d=>d*Math.PI/180;
+function dist(a,b,c,d){const R=6371,x=toRad(c-a),y=toRad(d-b),h=Math.sin(x/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b,c,d){const y=Math.sin(toRad(d-b))*Math.cos(toRad(c)),x=Math.cos(toRad(a))*Math.sin(toRad(c))-Math.sin(toRad(a))*Math.cos(toRad(c))*Math.cos(toRad(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360}
+const DIRS=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];
+const dirName=deg=>DIRS[Math.round(deg/45)%8];
+const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+
+async function loadAir(){
+ const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${cur.lat}&longitude=${cur.lon}&current=pm2_5,pm10,carbon_monoxide&hourly=pm2_5&timezone=America%2FSantarem&past_days=1&forecast_days=4`;
+ const j=await getJSON(u);const t=j.hourly.time,v=j.hourly.pm2_5;
+ const now=Date.now();let idx=t.findIndex(s=>new Date(s+':00-03:00').getTime()>now);if(idx<0)idx=t.length;
+ const last24=v.slice(Math.max(0,idx-24),idx).filter(x=>x!=null);
+ const avg24=last24.length?last24.reduce((a,b)=>a+b,0)/last24.length:j.current.pm2_5;
+ const days={};t.forEach((s,i)=>{if(i<idx||v[i]==null)return;const d=s.slice(0,10);(days[d]=days[d]||[]).push(v[i])});
+ const fc=Object.entries(days).slice(0,4).map(([d,a])=>{let mx=0;for(let i=0;i+6<=a.length||i===0;i+=3){const w=a.slice(i,i+6);if(!w.length)break;mx=Math.max(mx,w.reduce((x,y)=>x+y,0)/w.length)}return[d,mx]});
+ return{now:j.current.pm2_5,avg24,pm10:j.current.pm10,co:j.current.carbon_monoxide,fc}}
+
+async function loadWx(){
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${cur.lat}&longitude=${cur.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&daily=precipitation_sum&past_days=30&forecast_days=1&timezone=America%2FSantarem`;
+ const j=await getJSON(u);const p=j.daily.precipitation_sum;let dry=0;for(let i=p.length-1;i>=0;i--){if((p[i]||0)>=1)break;dry++}
+ return{...j.current,dry}}
+
+function fireRisk(w){ // estimativa simplificada inspirada no conceito de risco de fogo do INPE
+ let s=0;s+=Math.min(w.dry,30)/30*0.45;s+=Math.max(0,Math.min(1,(60-w.relative_humidity_2m)/45))*0.3;s+=Math.max(0,Math.min(1,(w.temperature_2m-24)/12))*0.15;s+=Math.min(1,w.wind_speed_10m/30)*0.1;
+ return s<0.15?['Mínimo','#2f9e44']:s<0.4?['Baixo','#7a9a00']:s<0.6?['Médio','#b38f00']:s<0.8?['Alto','#d96c00']:['Crítico','#c2255c']}
+
+function parseCSV(txt){const L=txt.trim().split(/\r?\n/);const h=L.shift().split(',').map(s=>s.trim().toLowerCase());
+ const fi=(...n)=>h.findIndex(x=>n.includes(x));const la=fi('lat','latitude'),lo=fi('lon','longitude'),dt=fi('data_hora_gmt','datahora','acq_date'),tm=fi('acq_time'),mu=fi('municipio'),sa=fi('satelite','satellite');
+ return L.map(r=>r.split(',')).map(c=>({lat:+c[la],lon:+c[lo],when:(c[dt]||'')+(tm>=0?' '+c[tm]:''),mun:mu>=0?c[mu]:'',sat:sa>=0?c[sa]:''})).filter(f=>isFinite(f.lat)&&isFinite(f.lon))}
+
+async function loadFires(){
+ const R=150,box=[cur.lon-1.5,cur.lat-1.5,cur.lon+1.5,cur.lat+1.5].map(n=>n.toFixed(3)).join(',');
+ const near=a=>a.map(f=>({...f,d:dist(cur.lat,cur.lon,f.lat,f.lon)})).filter(f=>f.d<=R);
+ const key=store.get('firmsKey','').trim();
+ const tries=[];const d=new Date();
+ for(const off of [0,1]){const x=new Date(d);x.setDate(d.getDate()-off);tries.push(['INPE',`https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/focos_diario_br_${ymd(x)}.csv`])}
+ if(key)tries.unshift(['NASA FIRMS',`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(key)}/VIIRS_SNPP_NRT/${box}/2`]);
+ for(const [src,u] of tries){try{const r=await fetch(u);if(!r.ok)continue;const a=parseCSV(await r.text());if(a.length||src!=='INPE')return{src,list:near(a)}}catch(e){}}
+ return null}
+
+function render(air,wx,fires){
+ const li=lvl(air.avg24),Lv=LV[li],peak=Math.max(...air.fc.map(f=>f[1]),0),pl=lvl(peak);
+ $('hero').style.background=Lv.c;$('place').textContent=cur.name+' · média das últimas 24 h';
+ $('headline').textContent=Lv.h;$('advice').textContent=Lv.a;
+ $('pm').innerHTML=`${Math.round(air.avg24)}<small> µg/m³ · agora ${Math.round(air.now)}</small>`;
+ $('mk').style.left=`calc(${Math.min(99,(li+Math.min(1,(air.avg24-(li?LV[li-1].max:0))/((li<4?Lv.max:250)-(li?LV[li-1].max:0))))*20)}% - 2px)`;
+ const [rn,rc]=fireRisk(wx);
+ $('wx').innerHTML=[[`${Math.round(wx.temperature_2m)}°C`,'Temperatura'],[`${wx.relative_humidity_2m}%`,'Umidade do ar'],[`${Math.round(wx.wind_speed_10m)} km/h`,'Vento vindo do '+dirName(wx.wind_direction_10m)],[`${wx.dry} dias`,'Sem chuva (≥1 mm)'],[`<span style="color:${rc}">${rn}</span>`,'Risco de fogo (estimado)']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+ $('riskNote').textContent=wx.relative_humidity_2m<30?'Umidade abaixo de 30%: estado de atenção. Qualquer faísca pode virar incêndio. Hidrate-se e não faça queimadas.':'Risco calculado com dias sem chuva, umidade, temperatura e vento. Confira o risco oficial no INPE.';
+ const mx=Math.max(80,...air.fc.map(f=>f[1]));
+ $('fc').innerHTML=air.fc.map(([d,v],i)=>{const dd=new Date(d+'T12:00:00');const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santarem'});const lab=d===today?'Hoje':dd.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'});const l=LV[lvl(v)];return`<div class="bar"><span>${lab}</span><i style="width:${Math.max(4,v/mx*100)}%;background:${l.c}" title="${l.n}"></i><em>${Math.round(v)}</em></div>`}).join('');
+ // focos
+ initMap();let up=[];
+ if(map){layer.clearLayers();map.setView([cur.lat,cur.lon],8);
+  L.circle([cur.lat,cur.lon],{radius:150000,color:'#e2531d',weight:1,fill:false,dashArray:'4 6'}).addTo(layer);
+  L.circleMarker([cur.lat,cur.lon],{radius:8,color:'#fff',weight:3,fillColor:'#1c7ed6',fillOpacity:1}).bindPopup(esc(cur.name)).addTo(layer)}
+ if(fires){const wf=wx.wind_direction_10m;
+  up=fires.list.filter(f=>{const b=bearing(cur.lat,cur.lon,f.lat,f.lon);const df=Math.abs(((b-wf+540)%360)-180);return df<=45&&f.d<=100});
+  if(map)fires.list.forEach(f=>L.circleMarker([f.lat,f.lon],{radius:5,color:'#7a1f00',weight:1,fillColor:'#ff6a1a',fillOpacity:.9}).bindPopup(`<b>Foco de calor</b><br>${esc(f.mun)}<br>${esc(f.when)}<br>${Math.round(f.d)} km de ${esc(cur.name)}${f.sat?'<br>Satélite: '+esc(f.sat):''}`).addTo(layer));
+  $('firecount').textContent=fires.list.length+' focos em 150 km';
+  const close=fires.list.filter(f=>f.d<=30).length;
+  $('fireNote').textContent=`Fonte: ${fires.src}, últimas 24–48 h. ${close?close+' foco(s) a menos de 30 km. ':''}${up.length?up.length+' foco(s) estão na direção de onde vem o vento ('+dirName(wf)+'): a fumaça deles pode chegar até você.':'Nenhum foco próximo na direção do vento agora.'} Um foco de calor não é sempre um incêndio, mas indica fogo ativo.`}
+ else{$('firecount').textContent='indisponível';$('fireNote').innerHTML='Não foi possível baixar os focos agora. Veja no <a href="https://terrabrasilis.dpi.inpe.br/queimadas/bdqueimadas/" target="_blank" rel="noopener">BDQueimadas do INPE</a> ou configure a chave da NASA FIRMS abaixo.'}
+ // alerta
+ const msgs=[];if(li>=2)msgs.push(`Qualidade do ar <b>${Lv.n}</b> em ${esc(cur.name)}.`);
+ if(pl>=2&&pl>li)msgs.push(`Previsão: a fumaça deve chegar ao nível <b>${LV[pl].n}</b> nos próximos dias.`);
+ if(fires&&fires.list.some(f=>f.d<=10))msgs.push('Há foco de queimada a menos de 10 km. Fique atento e ligue 193 se vir fogo se aproximando.');
+ if(rn==='Alto'||rn==='Crítico')msgs.push(`Risco de fogo <b>${rn}</b>: não faça nenhuma queimada.`);
+ $('alertbox').hidden=!msgs.length;$('alertbox').innerHTML='<h3>Atenção</h3>'+msgs.map(m=>`<p style="margin:4px 0">${m}</p>`).join('');
+ maybeNotify(li,Lv);
+ $('status').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+
+let busy=false;
+async function load(){if(busy)return;busy=true;$('status').textContent='Atualizando…';
+ try{const [air,wx,fires]=await Promise.all([loadAir(),loadWx(),loadFires()]);render(air,wx,fires);store.set('last',JSON.stringify({cur,air,wx,fires,at:Date.now()}))}
+ catch(e){console.warn(e);const c=store.get('last');if(c){const o=JSON.parse(c);if(o.cur.name===cur.name){render(o.air,o.wx,o.fires);$('status').textContent='Sem internet: mostrando dados de '+new Date(o.at).toLocaleString('pt-BR')}}else $('headline').textContent='Não foi possível carregar os dados. Verifique a internet.';}
+ busy=false}
+
+function maybeNotify(li,L){if(store.get('notify','0')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
+ const k='notified-'+cur.name+'-'+new Date().toDateString()+'-'+li;if(li<2||store.get(k))return;store.set(k,'1');
+ const body=`${cur.name}: qualidade do ar ${L.n}. ${L.a}`;
+ navigator.serviceWorker?.ready.then(r=>r.showNotification('Alerta de fumaça',{body,icon:'icon.svg',tag:'fumaca'})).catch(()=>{try{new Notification('Alerta de fumaça',{body})}catch{}})}
+function notifyLabel(){$('notifyState').textContent=store.get('notify','0')==='1'?'Avisos ativados para '+cur.name+'.':'';$('notify').textContent=store.get('notify','0')==='1'?'Desativar avisos':'Ativar avisos'}
+
+$('city').addEventListener('change',e=>{if(e.target.value==='gps')return;const c=CITIES[+e.target.value];cur={name:c[0],lat:c[1],lon:c[2]};store.set('city',e.target.value);notifyLabel();load()});
+$('refresh').addEventListener('click',load);
+$('gps').addEventListener('click',()=>{if(!navigator.geolocation){$('status').textContent='Seu aparelho não permite localização.';return}
+ $('status').textContent='Buscando sua localização…';
+ navigator.geolocation.getCurrentPosition(p=>{cur={name:'Sua localização',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};$('city').value='gps';load()},()=>{$('status').textContent='Não foi possível obter a localização. Escolha a cidade na lista.'},{timeout:15000})});
+$('keyform').addEventListener('submit',e=>{e.preventDefault();store.set('firmsKey',$('key').value.trim());load()});
+$('notify').addEventListener('click',async()=>{if(store.get('notify','0')==='1'){store.set('notify','0');notifyLabel();return}
+ if(!('Notification'in window)){$('notifyState').textContent='Este navegador não suporta notificações.';return}
+ const p=await Notification.requestPermission();if(p==='granted'){store.set('notify','1');notifyLabel();load()}else $('notifyState').textContent='Permissão negada nas configurações do navegador.'});
+notifyLabel();
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();setInterval(load,30*60*1000);
+}
+</script>
+</body>
+</html>
