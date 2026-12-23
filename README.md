@@ -23,6 +23,15 @@ Cidades: Santarém, Itaituba, Altamira, Óbidos, Oriximiná, Alenquer, Monte Ale
 
 Depois disso o Alerta Fumaça fica com ícone na tela inicial, abre em tela cheia como um aplicativo e mostra os últimos dados mesmo sem internet. Para divulgar, basta mandar o link pelo WhatsApp.
 
+## Anúncios (Google AdSense)
+
+O espaço de anúncio já está pronto no fim da página, longe dos alertas, e fica escondido até ser configurado. Depois que a conta do AdSense for aprovada:
+
+1. Em `index.html`, preencha `ADSENSE_CLIENT` (ex.: `ca-pub-1234567890123456`) e `ADSENSE_SLOT` (código do bloco de anúncio "Display").
+2. Crie o arquivo `ads.txt` na raiz do domínio com a linha que o AdSense mostrar (ex.: `google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0`).
+
+A Política de Privacidade exigida pelo AdSense está em `privacidade.html`.
+
 ## Focos de queimada
 
 O app tenta baixar o arquivo diário de focos do INPE. Se o servidor do INPE não permitir o acesso direto pelo navegador, peça uma chave grátis da NASA FIRMS em

@@ -156,6 +156,11 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="row"><button id="notify" type="button">Ativar avisos</button><span id="notifyState" class="note"></span></div>
  </section>
 
+ <section id="adbox" hidden aria-label="Publicidade">
+  <p class="note" style="margin:0 0 6px">Publicidade · ajuda a manter o app gratuito</p>
+  <ins class="adsbygoogle" id="adslot" style="display:block" data-ad-format="auto" data-full-width-responsive="true"></ins>
+ </section>
+
  <section class="src">
   <h3>De onde vêm os dados</h3>
   <p class="note" style="margin-top:0">Qualidade do ar e previsão: Copernicus CAMS (União Europeia) via Open-Meteo. Tempo: Open-Meteo. Focos de queimada: INPE – Programa Queimadas (ou NASA FIRMS). Faixas de qualidade do ar: IQAR, Resolução CONAMA 491/2018. O risco de fogo exibido é uma estimativa do app; confira sempre os órgãos oficiais:</p>
@@ -167,6 +172,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <a href="https://www.cbm.pa.gov.br/" target="_blank" rel="noopener">Bombeiros do Pará</a>
   <a href="https://idap.mdr.gov.br/" target="_blank" rel="noopener">Defesa Civil – alertas</a>
  </section>
+ <p class="note" style="text-align:center"><a href="privacidade.html">Política de privacidade</a></p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -303,6 +309,15 @@ $('notify').addEventListener('click',async()=>{if(store.get('notify','0')==='1')
  const p=await Notification.requestPermission();if(p==='granted'){store.set('notify','1');notifyLabel();load()}else $('notifyState').textContent='Permissão negada nas configurações do navegador.'});
 notifyLabel();
 if(!window.Capacitor&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Anúncios Google AdSense: preencha os dois códigos depois que a conta for aprovada
+const ADSENSE_CLIENT=''; // ex.: 'ca-pub-1234567890123456'
+const ADSENSE_SLOT='';   // ex.: '1234567890' (bloco de anúncio "Display")
+if(ADSENSE_CLIENT&&ADSENSE_SLOT&&!window.Capacitor){
+ $('adslot').dataset.adClient=ADSENSE_CLIENT;$('adslot').dataset.adSlot=ADSENSE_SLOT;$('adbox').hidden=false;
+ const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';
+ sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(ADSENSE_CLIENT);
+ sc.onerror=()=>{$('adbox').hidden=true};document.head.appendChild(sc);
+ (window.adsbygoogle=window.adsbygoogle||[]).push({})}
 // Instalar como app
 let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
