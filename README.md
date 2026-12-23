@@ -10,15 +10,18 @@ App web (instalável no celular) que mostra:
 
 Cidades: Santarém, Itaituba, Altamira, Óbidos, Oriximiná, Alenquer, Monte Alegre, Juruti, Belterra, Mojuí dos Campos, Novo Progresso, Rurópolis, Trairão, Jacareacanga, Aveiro, Prainha, Uruará, Placas, Medicilândia, Curuá, Faro, Terra Santa, ou "Minha localização" (GPS).
 
-## Como colocar no ar (grátis, GitHub Pages)
+## Endereço do app
 
-1. Crie uma conta em github.com e um repositório novo (ex.: `alerta-fumaca`), público.
-2. Envie os arquivos `index.html`, `manifest.json`, `sw.js` e `icon.svg` (botão "Add file → Upload files").
-3. Em **Settings → Pages**, escolha "Deploy from a branch", branch `main`, pasta `/ (root)` e salve.
-4. Em 1–2 minutos o app estará em `https://SEU-USUARIO.github.io/alerta-fumaca/`.
-5. No celular, abra o link no Chrome e toque em **"Adicionar à tela inicial"**. Pronto: vira um ícone como um aplicativo.
+**https://kelsenfernando.github.io/alerta-fumaca/**
 
-Também funciona em Netlify ou Vercel (é só arrastar a pasta).
+(Para funcionar, o GitHub Pages precisa estar ligado em Settings → Pages → Deploy from a branch → `main` / `(root)`.)
+
+## Como instalar no celular
+
+- **Android (Chrome):** abra o endereço e toque em **"Instalar app"** (no topo ou no quadro de instalação). Se não aparecer, use o menu ⋮ → **"Instalar app"** ou **"Adicionar à tela inicial"**.
+- **iPhone (Safari):** abra o endereço, toque em **Compartilhar** (quadrado com a seta) → **"Adicionar à Tela de Início"**.
+
+Depois disso o Alerta Fumaça fica com ícone na tela inicial, abre em tela cheia como um aplicativo e mostra os últimos dados mesmo sem internet. Para divulgar, basta mandar o link pelo WhatsApp.
 
 ## Focos de queimada
 

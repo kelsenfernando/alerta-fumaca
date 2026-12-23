@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#2a1d17">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alerta Fumaça">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -76,6 +79,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <select id="city" aria-label="Escolha a cidade"></select>
   <button id="gps" type="button">Minha localização</button>
   <button id="refresh" type="button">Atualizar</button>
+  <button id="install" type="button" hidden>Instalar app</button>
  </div>
 </div></header>
 
@@ -97,6 +101,12 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </div>
 
 <main>
+ <section id="installbox" hidden>
+  <h3>Instale o Alerta Fumaça no seu celular</h3>
+  <p id="installText" style="margin:0 0 10px"></p>
+  <div class="row"><button id="install2" type="button">Instalar app</button><button id="installNo" type="button">Agora não</button></div>
+ </section>
+
  <section class="warn" id="alertbox" hidden></section>
 
  <div class="grid">
@@ -142,7 +152,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 
  <section>
   <h3>Avisos no celular</h3>
-  <p>Receba uma notificação quando a fumaça na cidade escolhida passar do nível <b>Ruim</b>. Funciona enquanto o app estiver aberto ou instalado na tela inicial.</p>
+  <p>Receba uma notificação quando a fumaça na cidade escolhida passar do nível <b>Ruim</b>. O app confere a fumaça a cada 30 minutos enquanto estiver aberto.</p>
   <div class="row"><button id="notify" type="button">Ativar avisos</button><span id="notifyState" class="note"></span></div>
  </section>
 
@@ -191,7 +201,7 @@ $('key').value=store.get('firmsKey','');
 
 let map,layer;
 function initMap(){if(map||!window.L)return;map=L.map('map',{scrollWheelZoom:false});
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map)}
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{maxZoom:17,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);layer=L.layerGroup().addTo(map)}
 
 const toRad=d=>d*Math.PI/180;
 function dist(a,b,c,d){const R=6371,x=toRad(c-a),y=toRad(d-b),h=Math.sin(x/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
@@ -272,9 +282,12 @@ async function load(){if(busy)return;busy=true;$('status').textContent='Atualiza
  catch(e){console.warn(e);const c=store.get('last');if(c){const o=JSON.parse(c);if(o.cur.name===cur.name){render(o.air,o.wx,o.fires);$('status').textContent='Sem internet: mostrando dados de '+new Date(o.at).toLocaleString('pt-BR')}}else $('headline').textContent='Não foi possível carregar os dados. Verifique a internet.';}
  busy=false}
 
-function maybeNotify(li,L){if(store.get('notify','0')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
+const LN=window.Capacitor?.Plugins?.LocalNotifications;
+const canNotify=()=>LN||('Notification'in window&&Notification.permission==='granted');
+function maybeNotify(li,L){if(store.get('notify','0')!=='1'||!canNotify())return;
  const k='notified-'+cur.name+'-'+new Date().toDateString()+'-'+li;if(li<2||store.get(k))return;store.set(k,'1');
  const body=`${cur.name}: qualidade do ar ${L.n}. ${L.a}`;
+ if(LN){LN.schedule({notifications:[{id:Date.now()%2147483647,title:'Alerta de fumaça',body,largeBody:body}]}).catch(()=>{});return}
  navigator.serviceWorker?.ready.then(r=>r.showNotification('Alerta de fumaça',{body,icon:'icon.svg',tag:'fumaca'})).catch(()=>{try{new Notification('Alerta de fumaça',{body})}catch{}})}
 function notifyLabel(){$('notifyState').textContent=store.get('notify','0')==='1'?'Avisos ativados para '+cur.name+'.':'';$('notify').textContent=store.get('notify','0')==='1'?'Desativar avisos':'Ativar avisos'}
 
@@ -285,10 +298,22 @@ $('gps').addEventListener('click',()=>{if(!navigator.geolocation){$('status').te
  navigator.geolocation.getCurrentPosition(p=>{cur={name:'Sua localização',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};$('city').value='gps';load()},()=>{$('status').textContent='Não foi possível obter a localização. Escolha a cidade na lista.'},{timeout:15000})});
 $('keyform').addEventListener('submit',e=>{e.preventDefault();store.set('firmsKey',$('key').value.trim());load()});
 $('notify').addEventListener('click',async()=>{if(store.get('notify','0')==='1'){store.set('notify','0');notifyLabel();return}
+ if(LN){let ok=false;try{ok=(await LN.requestPermissions()).display==='granted'}catch{}if(ok){store.set('notify','1');notifyLabel();load()}else $('notifyState').textContent='Permita as notificações do app nas configurações do celular.';return}
  if(!('Notification'in window)){$('notifyState').textContent='Este navegador não suporta notificações.';return}
  const p=await Notification.requestPermission();if(p==='granted'){store.set('notify','1');notifyLabel();load()}else $('notifyState').textContent='Permissão negada nas configurações do navegador.'});
 notifyLabel();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!window.Capacitor&&'serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Instalar como app
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function showInstall(text,btn){if(standalone||store.get('installNo')==='1')return;$('installText').textContent=text;$('install2').hidden=!btn;$('installbox').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false;showInstall('Ele fica com ícone na tela inicial, abre em tela cheia como um aplicativo e mostra os últimos dados mesmo sem internet.',true)});
+async function doInstall(){if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;$('install').hidden=true;if(r?.outcome==='accepted')$('installbox').hidden=true}
+$('install').addEventListener('click',doInstall);$('install2').addEventListener('click',doInstall);
+$('installNo').addEventListener('click',()=>{store.set('installNo','1');$('installbox').hidden=true});
+addEventListener('appinstalled',()=>{$('installbox').hidden=true;$('install').hidden=true});
+if(ios)showInstall('No iPhone: toque no botão Compartilhar (quadrado com a seta para cima) e depois em “Adicionar à Tela de Início”.',false);
 load();setInterval(load,30*60*1000);
 }
 </script>
